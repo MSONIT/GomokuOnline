@@ -31,3 +31,7 @@ public/index.html  全部前端：界面、棋盘绘制、对战逻辑、AI
 ## 规则
 
 自由规则（无禁手），15×15，五连即胜，满盘为和。
+
+## 安卓 APK
+
+`android/` 目录为 WebView 壳工程（加载在线站点），Android Studio 打开或 `./gradlew assembleRelease` 构建。
