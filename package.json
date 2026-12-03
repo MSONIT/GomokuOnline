@@ -1,0 +1,12 @@
+{
+  "name": "wuziqi-yi",
+  "version": "1.0.0",
+  "description": "五子棋·弈 —— 免注册实时在线对战（房间码 + AI 人机）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "socket.io": "^4.8.4"
+  }
+}

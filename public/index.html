@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>弈 · 五子棋在线对战</title>
+<style>
+  :root {
+    --paper: #f2ecdd;
+    --ink: #2b2620;
+    --ink2: #6b6252;
+    --seal: #b8442c;
+    --gold: #a9873f;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background:
+      radial-gradient(600px 380px at 88% -6%, rgba(184,68,44,0.09), transparent 60%),
+      radial-gradient(560px 400px at 0% 104%, rgba(169,135,63,0.12), transparent 60%),
+      linear-gradient(170deg, #f6f1e2 0%, #efe8d5 55%, #ece4cf 100%);
+    color: var(--ink);
+    font-family: "PingFang SC", "Songti SC", "Noto Serif SC", "Microsoft YaHei", serif;
+    user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  .serif { font-family: "Songti SC", "Noto Serif SC", "SimSun", serif; }
+  #app { max-width: 520px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; position: relative; }
+
+  .screen { display: none; flex-direction: column; flex: 1; padding: 14px 18px 22px; }
+  .screen.show { display: flex; }
+  .statusbar { height: 26px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 4px; font-size: 0.7rem; color: var(--ink2); flex-shrink: 0; }
+
+  /* ── 元件 ── */
+  .card {
+    background: rgba(255,253,247,0.85);
+    border: 1px solid rgba(43,38,32,0.10);
+    border-radius: 16px;
+    box-shadow: 0 8px 22px rgba(43,38,32,0.08);
+  }
+  .btn-primary {
+    display: flex; align-items: center; gap: 12px; padding: 15px 17px; border-radius: 15px;
+    background: linear-gradient(150deg, #c14e33, #9e3620);
+    color: #fff; font-size: 1rem; font-weight: 700; letter-spacing: 0.05em;
+    box-shadow: 0 10px 24px rgba(158,54,32,0.35), inset 0 1px 0 rgba(255,255,255,0.25);
+    cursor: pointer; border: none; width: 100%; text-align: left;
+    font-family: inherit;
+  }
+  .btn-primary:active { transform: scale(0.985); }
+  .btn-plain {
+    display: flex; align-items: center; gap: 12px; padding: 15px 17px; border-radius: 15px;
+    background: rgba(255,253,247,0.85); border: 1px solid rgba(43,38,32,0.12);
+    color: var(--ink); font-size: 0.98rem; font-weight: 600;
+    box-shadow: 0 6px 16px rgba(43,38,32,0.07); cursor: pointer; width: 100%; text-align: left;
+    font-family: inherit;
+  }
+  .btn-plain:active { transform: scale(0.985); }
+  .btn-plain .arr, .btn-primary .arr { margin-left: auto; color: inherit; opacity: 0.45; font-size: 1.05rem; }
+  .sub { display: block; font-size: 0.73rem; font-weight: 400; margin-top: 3px; opacity: 0.75; }
+  .zh-icon {
+    width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.15rem; font-weight: 800; font-family: "Songti SC", "SimSun", serif;
+  }
+  .zi-gold { background: linear-gradient(150deg, #f6ecd6, #efe0ba); color: var(--gold); border: 1px solid rgba(169,135,63,0.3); }
+  .zi-ink  { background: linear-gradient(150deg, #e8e6df, #d9d6cb); color: #3a352c; border: 1px solid rgba(43,38,32,0.18); }
+  .nav-title { text-align: center; font-weight: 700; font-size: 0.98rem; letter-spacing: 0.22em; padding: 6px 0 10px; }
+
+  /* ── 主菜单 ── */
+  .home { flex: 1; padding: 4px 0 0; display: flex; flex-direction: column; }
+  .logo { text-align: center; margin: 5vh 0 4px; }
+  .logo .seal {
+    width: 84px; height: 84px; margin: 0 auto; border-radius: 18px;
+    background: linear-gradient(155deg, #c8503a, #8f3018);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    font-size: 2.9rem; font-weight: 700; font-family: "Songti SC", "SimSun", serif;
+    box-shadow: 0 16px 34px rgba(158,54,32,0.4), inset 0 2px 0 rgba(255,255,255,0.3), inset 0 -3px 8px rgba(0,0,0,0.18);
+  }
+  .logo h2 { font-size: 1.45rem; font-weight: 800; letter-spacing: 0.5em; margin: 15px 0 0 0.5em; }
+  .logo p { color: var(--ink2); font-size: 0.66rem; margin-top: 7px; letter-spacing: 0.42em; margin-left: 0.42em; }
+  .ink-line { display: flex; align-items: center; gap: 10px; margin: 15px 6px 0; color: rgba(43,38,32,0.45); }
+  .ink-line::before, .ink-line::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(43,38,32,0.3), transparent); }
+  .ink-line span { font-size: 0.68rem; letter-spacing: 0.3em; }
+  .home-btns { margin-top: auto; display: flex; flex-direction: column; gap: 12px; }
+  .nick-row { display: flex; align-items: center; gap: 11px; padding: 10px 14px; }
+  .nick-row .av { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(140deg, #f2d5a8, #dcb87e);
+    display: flex; align-items: center; justify-content: center; font-size: 1rem; font-weight: 700;
+    border: 1px solid rgba(169,135,63,0.4); font-family: "Songti SC", serif; }
+  .nick-row input { flex: 1; border: none; outline: none; background: none; font-size: 0.95rem;
+    font-weight: 700; color: var(--ink); font-family: inherit; width: 0; }
+  .nick-row .edit { color: var(--ink2); font-size: 0.74rem; flex-shrink: 0; }
+  .home-footer { text-align: center; color: rgba(43,38,32,0.4); font-size: 0.68rem; margin-top: 12px; letter-spacing: 0.08em; }
+
+  /* ── 房间 ── */
+  .room { flex: 1; display: flex; flex-direction: column; text-align: center; }
+  .code-card { margin: 16px 0 14px; padding: 22px 16px 18px; text-align: center; position: relative; }
+  .code-card::before, .code-card::after {
+    content: ''; position: absolute; width: 14px; height: 14px;
+    border: 2px solid rgba(184,68,44,0.5);
+  }
+  .code-card::before { top: 8px; left: 8px; border-right: none; border-bottom: none; border-radius: 6px 0 0 0; }
+  .code-card::after { bottom: 8px; right: 8px; border-left: none; border-top: none; border-radius: 0 0 6px 0; }
+  .code-card .lbl { color: var(--ink2); font-size: 0.76rem; letter-spacing: 0.34em; }
+  .code-card .code { font: 800 2.8rem "Songti SC", serif; letter-spacing: 0.16em; margin: 6px 0 2px; }
+  .code-card .code b { color: var(--seal); }
+  .code-card .copy { display: inline-block; margin-top: 6px; padding: 8px 20px; border-radius: 999px;
+    background: rgba(184,68,44,0.10); border: 1px solid rgba(184,68,44,0.32);
+    color: var(--seal); font-size: 0.8rem; font-weight: 600; cursor: pointer; font-family: inherit; }
+  .vs-area { flex: 1; display: flex; align-items: center; justify-content: center; gap: 16px; }
+  .player-slot { width: 104px; }
+  .player-slot .face { width: 68px; height: 68px; margin: 0 auto 9px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 1.6rem; font-weight: 700;
+    font-family: "Songti SC", serif;
+    background: rgba(255,253,247,0.9); border: 1px solid rgba(43,38,32,0.14); box-shadow: 0 8px 18px rgba(43,38,32,0.1); }
+  .player-slot.me .face { background: linear-gradient(150deg, #c8503a, #93341e); color: #fff; border: none;
+    box-shadow: 0 10px 22px rgba(158,54,32,0.35); }
+  .player-slot .pname { font-size: 0.84rem; font-weight: 700; }
+  .player-slot .pstat { color: var(--ink2); font-size: 0.7rem; margin-top: 3px; }
+  .vs-dot { color: var(--seal); font-weight: 800; font-size: 1.05rem; font-family: "Songti SC", serif; opacity: 0.85; }
+  .wait-dots span { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: var(--seal);
+    margin: 0 2px; animation: blink 1.2s infinite; }
+  .wait-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .wait-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,100% { opacity: 0.25; } 50% { opacity: 1; } }
+  .room-tip { color: var(--ink2); font-size: 0.76rem; line-height: 1.8; margin-bottom: 12px; }
+
+  /* ── 对局 ── */
+  .play { flex: 1; padding: 0; display: flex; flex-direction: column; }
+  .duel { display: flex; align-items: center; justify-content: space-between; padding: 0 0 10px; }
+  .duel .side { width: 31%; min-width: 0; padding: 8px 10px; border-radius: 14px;
+    background: rgba(255,253,247,0.8); border: 1px solid rgba(43,38,32,0.10);
+    display: flex; align-items: center; gap: 8px; }
+  .duel .side.active { border-color: rgba(184,68,44,0.45); background: rgba(255,253,247,0.95);
+    box-shadow: 0 6px 18px rgba(184,68,44,0.18); }
+  .duel .side .dot { width: 17px; height: 17px; border-radius: 50%; flex-shrink: 0;
+    box-shadow: inset 0 -2px 4px rgba(0,0,0,0.3), inset 0 2px 4px rgba(255,255,255,0.3); }
+  .dot.b { background: radial-gradient(circle at 35% 30%, #6a7180, #14171f 62%); }
+  .dot.w { background: radial-gradient(circle at 35% 30%, #fff, #d8dde6 68%); border: 1px solid rgba(43,38,32,0.15); }
+  .duel .side .info { min-width: 0; }
+  .duel .side .nm { font-weight: 700; font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .duel .side .st { color: var(--ink2); font-size: 0.62rem; margin-top: 1px; white-space: nowrap; }
+  .duel .side.active .st { color: var(--seal); font-weight: 600; }
+  .duel .clock { text-align: center; font: 700 1.05rem "Songti SC", serif; color: var(--gold); flex-shrink: 0; padding: 0 4px; }
+  .duel .clock small { display: block; font-size: 0.56rem; color: var(--ink2); letter-spacing: 0.22em; }
+  .board-wrap { position: relative; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 18px 40px rgba(43,38,32,0.28), 0 0 0 1px rgba(43,38,32,0.18); }
+  #board { display: block; width: 100%; height: auto; }
+  .play-tools { display: flex; gap: 9px; margin-top: 12px; }
+  .tool {
+    flex: 1; text-align: center; padding: 12px 0; border-radius: 13px; font-size: 0.84rem; font-weight: 600;
+    background: rgba(255,253,247,0.85); border: 1px solid rgba(43,38,32,0.12); color: var(--ink);
+    letter-spacing: 0.06em; cursor: pointer; font-family: inherit;
+  }
+  .tool:active { transform: scale(0.98); }
+  .tool.warn { color: var(--seal); border-color: rgba(184,68,44,0.35); background: rgba(184,68,44,0.07); }
+
+  /* ── AI ── */
+  .diff-row { display: flex; gap: 8px; margin: 0 0 10px; }
+  .diff { flex: 1; text-align: center; padding: 10px 0; border-radius: 12px; font-size: 0.82rem; font-weight: 600;
+    background: rgba(255,253,247,0.7); border: 1px solid rgba(43,38,32,0.12); color: var(--ink2);
+    letter-spacing: 0.08em; cursor: pointer; }
+  .diff.on { color: #fff; background: linear-gradient(150deg, #c14e33, #9e3620); border: none;
+    box-shadow: 0 6px 16px rgba(158,54,32,0.3); }
+  .ai-strip { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding: 9px 13px;
+    border-radius: 13px; background: rgba(169,135,63,0.10); border: 1px solid rgba(169,135,63,0.3);
+    font-size: 0.78rem; color: #7c6329; min-height: 38px; }
+  .ai-strip .spin { width: 12px; height: 12px; border-radius: 50%; border: 2px solid rgba(169,135,63,0.25);
+    border-top-color: var(--gold); animation: rot 0.9s linear infinite; flex-shrink: 0; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+
+  /* ── 输码弹层 ── */
+  .modal { position: fixed; inset: 0; background: rgba(43,38,32,0.45); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
+  .modal.show { display: flex; }
+  .modal-card { width: 100%; max-width: 320px; padding: 26px 22px; border-radius: 22px; text-align: center;
+    background: linear-gradient(165deg, #fffdf6, #f7f0dd); box-shadow: 0 26px 60px rgba(43,38,32,0.3); }
+  .modal-card h3 { font-size: 1.1rem; letter-spacing: 0.2em; margin-bottom: 16px; }
+  .code-input-row { display: flex; gap: 8px; justify-content: center; }
+  .code-input-row input {
+    width: 54px; height: 62px; text-align: center; font: 800 1.8rem "Songti SC", serif;
+    border: 1.5px solid rgba(43,38,32,0.2); border-radius: 12px; background: rgba(255,255,255,0.7);
+    color: var(--ink); outline: none;
+  }
+  .code-input-row input:focus { border-color: var(--seal); }
+  .modal-btns { display: flex; gap: 9px; margin-top: 18px; }
+  .modal-btns .tool { flex: 1; }
+  .modal-btns .primary { color: #fff; background: linear-gradient(150deg, #c14e33, #9e3620); border: none; }
+
+  /* ── 结算弹层 ── */
+  .win-layer { position: fixed; inset: 0; background: rgba(240,232,214,0.55); backdrop-filter: blur(5px);
+    display: none; align-items: center; justify-content: center; z-index: 60; padding: 20px; }
+  .win-layer.show { display: flex; }
+  .win-card { width: 100%; max-width: 300px; text-align: center; padding: 26px 20px 22px; border-radius: 22px;
+    background: linear-gradient(165deg, #fffdf6, #f7f0dd);
+    border: 1px solid rgba(43,38,32,0.12); box-shadow: 0 26px 60px rgba(43,38,32,0.3);
+    animation: pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes pop { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .win-card .seal-win {
+    width: 64px; height: 64px; margin: 0 auto; border-radius: 14px;
+    background: linear-gradient(155deg, #c8503a, #8f3018);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    font-size: 2rem; font-weight: 700; font-family: "Songti SC", serif;
+    box-shadow: 0 12px 26px rgba(158,54,32,0.4);
+  }
+  .win-card .seal-win.draw { background: linear-gradient(155deg, #8d8477, #57503f); }
+  .win-card h3 { font-size: 1.3rem; margin: 14px 0 5px; letter-spacing: 0.2em; }
+  .win-card p { color: var(--ink2); font-size: 0.78rem; letter-spacing: 0.04em; line-height: 1.7; }
+  .win-btns { display: flex; gap: 9px; margin-top: 18px; }
+  .win-btns .tool { flex: 1; }
+  .win-btns .primary { color: #fff; background: linear-gradient(150deg, #c14e33, #9e3620); border: none; }
+
+  .toast { position: fixed; left: 50%; bottom: 46px; transform: translateX(-50%) translateY(20px);
+    padding: 10px 22px; border-radius: 999px; background: rgba(43,38,32,0.9); color: #fff;
+    font-size: 0.82rem; opacity: 0; transition: 0.3s; z-index: 99; pointer-events: none; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .back-row { display: flex; align-items: center; justify-content: space-between; padding: 2px 2px 8px; }
+  .back-row .back { color: var(--ink2); font-size: 0.9rem; cursor: pointer; letter-spacing: 0.05em; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ① 主菜单 -->
+  <div class="screen show" id="scr-home">
+    <div class="statusbar"><span id="netTag">· 弈</span><span id="srvTag">连接中…</span></div>
+    <div class="home">
+      <div class="logo">
+        <div class="seal">弈</div>
+        <h2 class="serif">五子棋</h2>
+        <p>GOMOKU ONLINE</p>
+        <div class="ink-line"><span>观 棋 不 语 真 君 子</span></div>
+      </div>
+      <div class="home-btns">
+        <div class="nick-row card">
+          <div class="av" id="myAv">熊</div>
+          <input id="nickInput" maxlength="8" placeholder="取个响亮的名号">
+          <span class="edit">随机换 ›</span>
+        </div>
+        <button class="btn-primary" id="btnCreate">
+          <div class="zh-icon" style="background:rgba(255,255,255,0.18); color:#fff; border:1px solid rgba(255,255,255,0.35);">人</div>
+          <span>人人对战<div class="sub">创建房间，好友输码即来</div></span>
+          <span class="arr">›</span>
+        </button>
+        <button class="btn-plain" id="btnAI">
+          <div class="zh-icon zi-gold">机</div>
+          <span>人机对弈<div class="sub">独坐时，与 AI 手谈一局</div></span>
+          <span class="arr">›</span>
+        </button>
+        <button class="btn-plain" id="btnJoin">
+          <div class="zh-icon zi-ink">码</div>
+          <span>输入房间码<div class="sub">执友人之约，翩然而至</div></span>
+          <span class="arr">›</span>
+        </button>
+        <div class="home-footer">免注册 · 昵称存于本机 · 落子无悔</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ② 房间等待 -->
+  <div class="screen" id="scr-room">
+    <div class="statusbar"><span>· 弈</span><span id="srvTag2">已连接</span></div>
+    <div class="room">
+      <div class="nav-title serif">· 房 间 ·</div>
+      <div class="code-card card">
+        <div class="lbl">房 间 之 码</div>
+        <div class="code" id="roomCode">— — — —</div>
+        <button class="copy" id="btnShare">复制房间码 / 分享对战链接</button>
+      </div>
+      <div class="vs-area">
+        <div class="player-slot me">
+          <div class="face" id="meFace">熊</div>
+          <div class="pname" id="meName">我</div>
+          <div class="pstat" id="meColor">执黑 · 先手</div>
+        </div>
+        <div class="vs-dot">对</div>
+        <div class="player-slot">
+          <div class="face" style="color:rgba(43,38,32,0.28); font-size:1.1rem;" id="peerFace">虚位</div>
+          <div class="pname" style="color:var(--ink2);" id="peerName">静候对手</div>
+          <div class="pstat"><span class="wait-dots"><span></span><span></span><span></span></span> 就绪自动开局</div>
+        </div>
+      </div>
+      <div class="room-tip">将房间码告知好友即可加入<br>亦可直接分享对战链接</div>
+      <button class="btn-plain" id="btnCloseRoom" style="justify-content:center; color:var(--seal); border-color:rgba(184,68,44,0.35);">✕ 散局关闭</button>
+    </div>
+  </div>
+
+  <!-- ③/④ 对局 -->
+  <div class="screen" id="scr-play">
+    <div class="statusbar"><span>· 弈 <b id="modeTag" style="color:var(--seal);"></b></span><span id="handCount">第 0 手</span></div>
+    <div class="play">
+      <div id="aiZone" style="display:none;">
+        <div class="diff-row">
+          <div class="diff" data-lv="1">初 学</div>
+          <div class="diff on" data-lv="2">进 阶</div>
+          <div class="diff" data-lv="3">国 手</div>
+        </div>
+        <div class="ai-strip" id="aiStrip"><div class="spin" id="aiSpin" style="display:none;"></div><span id="aiText">你执黑先行，落子无悔</span></div>
+      </div>
+      <div class="duel">
+        <div class="side" id="sideBlack">
+          <div class="dot b"></div>
+          <div class="info"><div class="nm" id="nameBlack">黑方</div><div class="st" id="stBlack">—</div></div>
+        </div>
+        <div class="clock" id="clock">00:00<small>刻</small></div>
+        <div class="side" id="sideWhite">
+          <div class="dot w"></div>
+          <div class="info"><div class="nm" id="nameWhite">白方</div><div class="st" id="stWhite">—</div></div>
+        </div>
+      </div>
+      <div class="board-wrap"><canvas id="board" width="900" height="900"></canvas></div>
+      <div class="play-tools">
+        <button class="tool" id="btnSound">♪ 音效 · 开</button>
+        <button class="tool" id="btnAgain" style="display:none;">↻ 再来一局</button>
+        <button class="tool warn" id="btnResign">认 输</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 输码弹层 -->
+<div class="modal" id="joinModal">
+  <div class="modal-card">
+    <h3 class="serif">· 输 码 赴 约 ·</h3>
+    <div class="code-input-row">
+      <input maxlength="1" inputmode="numeric" class="jc">
+      <input maxlength="1" inputmode="numeric" class="jc">
+      <input maxlength="1" inputmode="numeric" class="jc">
+      <input maxlength="1" inputmode="numeric" class="jc">
+    </div>
+    <div class="modal-btns">
+      <button class="tool" id="joinCancel">取 消</button>
+      <button class="tool primary" id="joinGo">进 入</button>
+    </div>
+  </div>
+</div>
+
+<!-- 结算弹层 -->
+<div class="win-layer" id="winLayer">
+  <div class="win-card">
+    <div class="seal-win" id="winSeal">胜</div>
+    <h3 class="serif" id="winTitle">妙手获胜</h3>
+    <p id="winDesc"></p>
+    <div class="win-btns">
+      <button class="tool primary" id="winAgain">再来一局</button>
+      <button class="tool" id="winHome">返回主页</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+'use strict';
+/* ================= 基础 ================= */
+const N = 15;
+const BLACK = 1, WHITE = 2;
+const $ = (s) => document.querySelector(s);
+let myName = localStorage.getItem('gk_name') || '';
+let soundOn = localStorage.getItem('gk_sound') !== 'off';
+let mode = null;              // 'pvp' | 'ai'
+let myColor = BLACK;          // 我执什么色
+let board = new Array(N * N).fill(0);
+let moves = [];
+let turn = BLACK;
+let gameOver = false;
+let aiLevel = 2;
+let clockStart = 0, clockTimer = null;
+let lastMove = null, winLine = null;
+let roomCode = null;
+let peerName = '';
+let rematchAsked = false, peerRematch = false;
+
+const ANIMALS = ['熊','狐','鹤','虎','鹿','鹰','兔','龙','猫','狼'];
+function randomName() {
+  const a = ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
+  return a + '·' + Math.floor(Math.random() * 90 + 10);
+}
+if (!myName) { myName = randomName(); localStorage.setItem('gk_name', myName); }
+
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove('show'), 2200);
+}
+function showScr(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('show'));
+  $('#' + id).classList.add('show');
+}
+
+/* ================= 音效 ================= */
+let actx = null;
+function beep(freq, dur, type, gain) {
+  if (!soundOn) return;
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'triangle';
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(gain || 0.22, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(t); o.stop(t + dur);
+  } catch (e) {}
+}
+function sndPlace() { beep(760, 0.1); beep(220, 0.08, 'sine', 0.1); }
+function sndWin() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.4, 'triangle', 0.24), i * 130)); }
+function sndLose() { [440, 349, 293].forEach((f, i) => setTimeout(() => beep(f, 0.4, 'sine', 0.18), i * 160)); }
+
+/* ================= 棋盘绘制 ================= */
+const cvs = $('#board');
+const ctx2 = cvs.getContext('2d');
+function drawBoard() {
+  const W = cvs.width, M = 60, S = (W - M * 2) / (N - 1);
+  const g = ctx2.createLinearGradient(0, 0, W, W);
+  g.addColorStop(0, '#eec98e'); g.addColorStop(0.5, '#e4ba7c'); g.addColorStop(1, '#d9ad6e');
+  ctx2.fillStyle = g; ctx2.fillRect(0, 0, W, W);
+  ctx2.globalAlpha = 0.10;
+  for (let i = 0; i < 46; i++) {
+    ctx2.strokeStyle = i % 2 ? '#9a6a34' : '#b98a4e';
+    ctx2.lineWidth = 1.5 + (i % 3);
+    ctx2.beginPath();
+    const y0 = (i * 17 + 8) % W;
+    ctx2.moveTo(0, y0);
+    for (let x = 0; x <= W; x += 32) ctx2.lineTo(x, y0 + Math.sin(x / 90 + i) * 7);
+    ctx2.stroke();
+  }
+  ctx2.globalAlpha = 1;
+  const vg = ctx2.createRadialGradient(W/2, W/2, W*0.42, W/2, W/2, W*0.75);
+  vg.addColorStop(0, 'rgba(80,50,15,0)'); vg.addColorStop(1, 'rgba(80,50,15,0.16)');
+  ctx2.fillStyle = vg; ctx2.fillRect(0, 0, W, W);
+  ctx2.strokeStyle = 'rgba(72,42,14,0.8)'; ctx2.lineWidth = 1.6;
+  for (let i = 0; i < N; i++) {
+    const p = M + i * S;
+    ctx2.beginPath(); ctx2.moveTo(M, p); ctx2.lineTo(W - M, p); ctx2.stroke();
+    ctx2.beginPath(); ctx2.moveTo(p, M); ctx2.lineTo(p, W - M); ctx2.stroke();
+  }
+  ctx2.lineWidth = 3.4;
+  ctx2.strokeRect(M, M, W - 2 * M, W - 2 * M);
+  ctx2.fillStyle = 'rgba(72,42,14,0.9)';
+  for (const [sx, sy] of [[3,3],[11,3],[7,7],[3,11],[11,11]]) {
+    ctx2.beginPath(); ctx2.arc(M + sx * S, M + sy * S, 6, 0, 7); ctx2.fill();
+  }
+  ctx2.fillStyle = 'rgba(72,42,14,0.5)';
+  ctx2.font = '600 20px sans-serif'; ctx2.textAlign = 'center';
+  for (let i = 0; i < N; i++) {
+    ctx2.fillText(String.fromCharCode(65 + i), M + i * S, W - 16);
+    ctx2.fillText(15 - i, 20, M + i * S + 7);
+  }
+  for (const m of moves) {
+    const px = M + m.x * S, py = M + m.y * S, r = S * 0.44;
+    const sg = ctx2.createRadialGradient(px - r * 0.32, py - r * 0.36, r * 0.1, px, py, r);
+    if (m.c === BLACK) { sg.addColorStop(0, '#6a7180'); sg.addColorStop(0.55, '#171b25'); sg.addColorStop(1, '#04060b'); }
+    else { sg.addColorStop(0, '#ffffff'); sg.addColorStop(0.6, '#eef1f6'); sg.addColorStop(1, '#c3cada'); }
+    ctx2.shadowColor = 'rgba(50,28,6,0.45)'; ctx2.shadowBlur = 8; ctx2.shadowOffsetY = 3;
+    ctx2.beginPath(); ctx2.arc(px, py, r, 0, 7);
+    ctx2.fillStyle = sg; ctx2.fill();
+    ctx2.shadowBlur = 0; ctx2.shadowOffsetY = 0;
+  }
+  if (lastMove && !winLine) {
+    const m = lastMove;
+    const px = M + m.x * S, py = M + m.y * S, r = S * 0.44;
+    ctx2.strokeStyle = m.c === BLACK ? '#e8b45c' : '#cf6a35';
+    ctx2.lineWidth = 3.6;
+    ctx2.beginPath(); ctx2.arc(px, py, r * 0.5, 0, 7); ctx2.stroke();
+  }
+  if (winLine && winLine.length) {
+    const x1 = winLine[0] % N, y1 = Math.floor(winLine[0] / N);
+    const x2 = winLine[winLine.length - 1] % N, y2 = Math.floor(winLine[winLine.length - 1] / N);
+    ctx2.strokeStyle = 'rgba(184,68,44,0.92)';
+    ctx2.lineWidth = 8; ctx2.lineCap = 'round';
+    ctx2.beginPath();
+    ctx2.moveTo(M + x1 * S, M + y1 * S);
+    ctx2.lineTo(M + x2 * S, M + y2 * S);
+    ctx2.stroke();
+  }
+}
+function boardXY(e) {
+  const r = cvs.getBoundingClientRect();
+  const scale = cvs.width / r.width;
+  const px = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+  const py = (e.touches ? e.touches[0].clientY : e.clientY) - r.top;
+  const M = 60, S = (cvs.width - M * 2) / (N - 1);
+  const x = Math.round((px * scale - M) / S), y = Math.round((py * scale - M) / S);
+  if (x < 0 || x >= N || y < 0 || y >= N) return null;
+  return { x, y };
+}
+
+/* ================= 胜负判定（本地用） ================= */
+function checkWinLocal(b, idx) {
+  const color = b[idx]; if (!color) return null;
+  const x = idx % N, y = Math.floor(idx / N);
+  for (const [dx, dy] of [[1,0],[0,1],[1,1],[1,-1]]) {
+    const line = [idx];
+    for (const s of [1, -1]) {
+      let cx = x + dx * s, cy = y + dy * s;
+      while (cx >= 0 && cx < N && cy >= 0 && cy < N && b[cy * N + cx] === color) {
+        line.push(cy * N + cx); cx += dx * s; cy += dy * s;
+      }
+    }
+    if (line.length >= 5) { line.sort((a, b) => a - b); return line; }
+  }
+  return null;
+}
+
+/* ================= AI（三档） ================= */
+const P5 = 100000, PLIVE4 = 20000, PRUSH4 = 4000, PLIVE3 = 3000, PSLEEP3 = 500, PLIVE2 = 300, PSLEEP2 = 50;
+function lineScore(cnt, open) {
+  if (cnt >= 5) return P5;
+  if (cnt === 4) return open >= 2 ? PLIVE4 : (open === 1 ? PRUSH4 : 0);
+  if (cnt === 3) return open >= 2 ? PLIVE3 : (open === 1 ? PSLEEP3 : 0);
+  if (cnt === 2) return open >= 2 ? PLIVE2 : (open === 1 ? PSLEEP2 : 0);
+  return open > 0 ? 10 : 0;
+}
+function evalPoint(b, x, y, color) {
+  // 假设 (x,y) 落 color 后，四个方向的分值和
+  let total = 0;
+  for (const [dx, dy] of [[1,0],[0,1],[1,1],[1,-1]]) {
+    let cnt = 1, open = 0;
+    for (const s of [1, -1]) {
+      let cx = x + dx * s, cy = y + dy * s;
+      while (cx >= 0 && cx < N && cy >= 0 && cy < N && b[cy * N + cx] === color) {
+        cnt++; cx += dx * s; cy += dy * s;
+      }
+      if (cx >= 0 && cx < N && cy >= 0 && cy < N && b[cy * N + cx] === 0) open++;
+    }
+    total += lineScore(cnt, open);
+  }
+  return total;
+}
+function candidates(b, color, limit) {
+  const list = [];
+  const near = (r) => {
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (!dx && !dy) continue;
+      const nx = dx, ny = dy;
+      void nx; void ny;
+    }
+  };
+  void near;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (b[y * N + x] !== 0) continue;
+    // 只考虑已有棋子附近 2 格内的点
+    let nearStone = false;
+    outer:
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const cx = x + dx, cy = y + dy;
+      if (cx >= 0 && cx < N && cy >= 0 && cy < N && b[cy * N + cx] !== 0) { nearStone = true; break outer; }
+    }
+    if (!nearStone) continue;
+    const atk = evalPoint(b, x, y, color);
+    const def = evalPoint(b, x, y, color === BLACK ? WHITE : BLACK);
+    list.push({ x, y, score: atk + def * 0.92, atk, def });
+  }
+  list.sort((a, b2) => b2.score - a.score);
+  return list.slice(0, limit);
+}
+function aiPick(b, color, level) {
+  // 开局天元
+  if (b.every(v => v === 0)) return { x: 7, y: 7 };
+  if (level === 1) {
+    const c = candidates(b, color, 12);
+    // 初学：只顾进攻，且带随机
+    const pick = c[Math.floor(Math.random() * Math.min(5, c.length))] || c[0];
+    return pick;
+  }
+  if (level === 2) {
+    const c = candidates(b, color, 1);
+    return c[0];
+  }
+  // 国手：2 层——我方候选 × 对手最强回应
+  const c = candidates(b, color, 10);
+  let best = null, bestScore = -Infinity;
+  for (const m of c) {
+    const idx = m.y * N + m.x;
+    b[idx] = color;
+    const opp = color === BLACK ? WHITE : BLACK;
+    const reply = candidates(b, opp, 1)[0];
+    let score = m.score - (reply ? reply.score * 0.85 : 0);
+    // 我方落子后若直接成五
+    if (checkWinLocal(b, idx)) score += P5;
+    b[idx] = 0;
+    if (score > bestScore) { bestScore = score; best = m; }
+  }
+  return best || candidates(b, color, 1)[0];
+}
+
+/* ================= Socket ================= */
+let socket = null;
+function ensureSocket() {
+  if (socket && socket.connected) return Promise.resolve(socket);
+  return new Promise((res) => {
+    socket = io({ transports: ['websocket', 'polling'] });
+    socket.on('connect', () => {
+      $('#srvTag').textContent = '已连接';
+      $('#srvTag2').textContent = '已连接';
+      res(socket);
+    });
+    socket.on('created', (d) => {
+      roomCode = d.code; myColor = d.color;
+      enterRoomUI(d.code);
+    });
+    socket.on('joined', (d) => {
+      roomCode = d.code; myColor = d.color;
+      peerName = d.peer.name;
+      startPvpGame(d.room);
+    });
+    socket.on('join-fail', (d) => { toast(d.msg); closeJoinModal(); showScr('scr-home'); });
+    socket.on('peer-joined', (d) => {
+      const peer = d.room.players.find(p => p.color !== myColor);
+      peerName = peer ? peer.name : '对手';
+      startPvpGame(d.room);
+    });
+    socket.on('start', (d) => {
+      const peer = d.room.players.find(p => p.color !== myColor);
+      if (peer) peerName = peer.name;
+      startPvpGame(d.room);
+    });
+    socket.on('move', (d) => {
+      applyMove(d.x, d.y, d.c, false);
+    });
+    socket.on('turn', (d) => { turn = d.turn; updateDuel(); });
+    socket.on('gameover', (d) => endGame(d.winner, d.line, d.reason));
+    socket.on('peer-left', () => {
+      gameOver = true;
+      toast('对手已离场，本局作散');
+      setTimeout(() => backHome(), 1600);
+    });
+    socket.on('room-closed', () => { toast('房主已散局'); backHome(); });
+    socket.on('rematch-ask', () => { peerRematch = true; toast('对方想再来一局'); tryRestart(); });
+    socket.on('rematch-wait', () => toast('已向对方发出再战之约'));
+    socket.on('restart', (d) => { myColor = d.yourColor; restartGame(d.room); });
+    socket.on('disconnect', () => {
+      $('#srvTag').textContent = '连接断开';
+      $('#srvTag2').textContent = '重连中…';
+    });
+  });
+}
+
+/* ================= 流程 ================= */
+function enterRoomUI(code) {
+  $('#roomCode').innerHTML = code.split('').join(' ');
+  $('#meFace').textContent = myName[0];
+  $('#meName').textContent = myName;
+  $('#meColor').textContent = myColor === BLACK ? '执黑 · 先手' : '执白 · 后手';
+  $('#peerFace').textContent = '虚位';
+  $('#peerName').textContent = '静候对手';
+  showScr('scr-room');
+}
+function startPvpGame(room) {
+  mode = 'pvp';
+  board = new Array(N * N).fill(0);
+  moves = []; lastMove = null; winLine = null; gameOver = false;
+  rematchAsked = false; peerRematch = false;
+  $('#aiZone').style.display = 'none';
+  $('#btnAgain').style.display = 'none';
+  $('#btnResign').style.display = '';
+  $('#modeTag').textContent = '· 房间 ' + roomCode;
+  const me = room.players.find(p => p.color === myColor);
+  const opp = room.players.find(p => p.color !== myColor);
+  $('#nameBlack').textContent = (room.players.find(p => p.color === BLACK) || {}).name || '黑方';
+  $('#nameWhite').textContent = (room.players.find(p => p.color === WHITE) || {}).name || '白方';
+  turn = room.turn;
+  drawBoard(); updateDuel();
+  showScr('scr-play');
+  startClock();
+  sndPlace();
+}
+function startAiGame() {
+  mode = 'ai';
+  board = new Array(N * N).fill(0);
+  moves = []; lastMove = null; winLine = null; gameOver = false;
+  myColor = BLACK; peerName = 'AI';
+  $('#aiZone').style.display = '';
+  $('#btnAgain').style.display = 'none';
+  $('#btnResign').style.display = '';
+  $('#modeTag').textContent = '· 人机对弈';
+  $('#nameBlack').textContent = myName;
+  $('#nameWhite').textContent = 'AI · ' + ['初学', '进阶', '国手'][aiLevel - 1];
+  turn = BLACK;
+  drawBoard(); updateDuel();
+  showScr('scr-play');
+  startClock();
+}
+function updateDuel() {
+  const myTurn = !gameOver && turn === myColor;
+  $('#sideBlack').classList.toggle('active', !gameOver && turn === BLACK);
+  $('#sideWhite').classList.toggle('active', !gameOver && turn === WHITE);
+  $('#stBlack').textContent = gameOver ? '' :
+    (turn === BLACK ? (myTurn ? '轮到你落子' : '凝神思考…') : (myColor === BLACK ? '你执黑' : '对弈中'));
+  $('#stWhite').textContent = gameOver ? '' :
+    (turn === WHITE ? (myTurn ? '轮到你落子' : '凝神思考…') : (myColor === WHITE ? '你执白' : '对弈中'));
+  if (mode === 'ai' && !gameOver) {
+    $('#aiText').textContent = myTurn ? '轮到你落子' : 'AI 沉思中…';
+    $('#aiSpin').style.display = myTurn ? 'none' : '';
+  }
+  $('#handCount').textContent = '第 ' + moves.length + ' 手';
+}
+function applyMove(x, y, c, byMe) {
+  board[y * N + x] = c;
+  moves.push({ x, y, c });
+  lastMove = { x, y, c };
+  const win = checkWinLocal(board, y * N + x);
+  if (win) winLine = win;
+  drawBoard(); updateDuel();
+  sndPlace();
+  if (win) {
+    const winner = c;
+    setTimeout(() => endGame(winner, win, 'five'), 500);
+    return;
+  }
+  if (moves.length >= N * N) { setTimeout(() => endGame(0, [], 'draw'), 400); return; }
+  turn = c === BLACK ? WHITE : BLACK;
+  updateDuel();
+  if (mode === 'ai' && turn !== myColor && !gameOver) setTimeout(aiTurn, 350);
+}
+function myMove(x, y) {
+  if (gameOver || turn !== myColor || board[y * N + x] !== 0) return;
+  if (mode === 'pvp') {
+    socket.emit('move', { x, y });
+  } else {
+    applyMove(x, y, myColor, true);
+  }
+}
+function aiTurn() {
+  $('#aiText').textContent = 'AI 沉思中…';
+  $('#aiSpin').style.display = '';
+  setTimeout(() => {
+    const m = aiPick(board, myColor === BLACK ? WHITE : BLACK, aiLevel);
+    if (m) applyMove(m.x, m.y, myColor === BLACK ? WHITE : BLACK, false);
+  }, 480 + Math.random() * 700);
+}
+function startClock() {
+  clearInterval(clockTimer);
+  clockStart = Date.now();
+  $('#clock').firstChild.textContent = '00:00';
+  clockTimer = setInterval(() => {
+    const s = Math.floor((Date.now() - clockStart) / 1000);
+    $('#clock').firstChild.textContent =
+      String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }, 1000);
+}
+function endGame(winner, line, reason) {
+  if (gameOver && reason === 'five') return;
+  gameOver = true;
+  if (line && line.length) winLine = line;
+  clearInterval(clockTimer);
+  drawBoard(); updateDuel();
+  const secs = Math.floor((Date.now() - clockStart) / 1000);
+  const t = String(Math.floor(secs / 60)) + ' 分 ' + (secs % 60) + ' 秒';
+  const win = winner === myColor;
+  const seal = $('#winSeal');
+  if (winner === 0) {
+    seal.textContent = '和'; seal.classList.add('draw');
+    $('#winTitle').textContent = '满盘皆和';
+    $('#winDesc').textContent = '纵横十五路 · 全局 ' + moves.length + ' 手';
+    beep(440, 0.5, 'sine', 0.15);
+  } else if (win) {
+    seal.textContent = '胜'; seal.classList.remove('draw');
+    $('#winTitle').textContent = reason === 'resign' ? '对手投子认负' : '妙手获胜';
+    $('#winDesc').textContent = (reason === 'five' ? '五子连珠 · ' : '') + '全局 ' + moves.length + ' 手 · 用时 ' + t;
+    sndWin();
+  } else {
+    seal.textContent = '负'; seal.classList.remove('draw');
+    seal.style.background = 'linear-gradient(155deg, #8d8477, #57503f)';
+    $('#winTitle').textContent = reason === 'resign' ? '此局你认负了' : '棋差一着';
+    $('#winDesc').textContent = '胜败乃兵家常事 · 再战一局如何';
+    sndLose();
+  }
+  if (win) seal.style.background = '';
+  $('#winLayer').classList.add('show');
+  if (mode === 'pvp') $('#btnAgain').style.display = '';
+}
+function tryRestart() {
+  if (mode === 'ai' || (rematchAsked && peerRematch)) {
+    if (mode === 'pvp') socket.emit('rematch');
+  }
+}
+function restartGame(room) {
+  board = new Array(N * N).fill(0);
+  moves = []; lastMove = null; winLine = null; gameOver = false;
+  rematchAsked = false; peerRematch = false;
+  $('#btnAgain').style.display = 'none';
+  $('#nameBlack').textContent = (room.players.find(p => p.color === BLACK) || {}).name || '黑方';
+  $('#nameWhite').textContent = (room.players.find(p => p.color === WHITE) || {}).name || '白方';
+  $('#winLayer').classList.remove('show');
+  turn = room.turn;
+  drawBoard(); updateDuel(); startClock();
+  toast('新局开始 · ' + (myColor === BLACK ? '你执黑' : '你执白'));
+}
+function backHome() {
+  clearInterval(clockTimer);
+  $('#winLayer').classList.remove('show');
+  if (socket && roomCode) { socket.emit('close-room'); }
+  roomCode = null; mode = null;
+  showScr('scr-home');
+}
+
+/* ================= 事件绑定 ================= */
+$('#nickInput').value = myName;
+$('#myAv').textContent = myName[0];
+$('#nickInput').addEventListener('change', (e) => {
+  myName = e.target.value.trim() || myName;
+  localStorage.setItem('gk_name', myName);
+  $('#nickInput').value = myName;
+  $('#myAv').textContent = myName[0];
+});
+$('.nick-row .edit').addEventListener('click', () => {
+  myName = randomName();
+  localStorage.setItem('gk_name', myName);
+  $('#nickInput').value = myName;
+  $('#myAv').textContent = myName[0];
+});
+
+$('#btnCreate').addEventListener('click', async () => {
+  const s = await ensureSocket();
+  s.emit('create', { name: myName });
+});
+$('#btnAI').addEventListener('click', () => { startAiGame(); });
+$('#btnJoin').addEventListener('click', () => {
+  $('#joinModal').classList.add('show');
+  document.querySelector('.jc').focus();
+});
+$('#joinCancel').addEventListener('click', closeJoinModal);
+function closeJoinModal() {
+  $('#joinModal').classList.remove('show');
+  document.querySelectorAll('.jc').forEach(i => i.value = '');
+}
+document.querySelectorAll('.jc').forEach((inp, i, arr) => {
+  inp.addEventListener('input', () => {
+    inp.value = inp.value.replace(/\D/g, '').slice(0, 1);
+    if (inp.value && i < 3) arr[i + 1].focus();
+    if (arr.every(x => x.value)) goJoin();
+  });
+});
+async function goJoin() {
+  const code = [...document.querySelectorAll('.jc')].map(i => i.value).join('');
+  if (code.length !== 4) { toast('请输入 4 位房间码'); return; }
+  const s = await ensureSocket();
+  s.emit('join', { code, name: myName });
+}
+$('#joinGo').addEventListener('click', goJoin);
+
+$('#btnShare').addEventListener('click', () => {
+  const url = location.origin + '/?room=' + roomCode;
+  const done = () => toast('已复制，快发给好友吧');
+  if (navigator.share) {
+    navigator.share({ title: '五子棋·弈', text: '房间码 ' + roomCode + '，来跟我下一局！', url }).catch(() => {});
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText('房间码 ' + roomCode + '\n' + url).then(done).catch(() => {});
+  } else {
+    toast('房间码 ' + roomCode + ' · 链接 ' + url);
+  }
+});
+$('#btnCloseRoom').addEventListener('click', backHome);
+
+$('#btnResign').addEventListener('click', () => {
+  if (gameOver) return;
+  if (mode === 'pvp') socket.emit('resign');
+  else endGame(myColor === BLACK ? WHITE : BLACK, [], 'resign');
+});
+$('#btnAgain').addEventListener('click', () => {
+  rematchAsked = true;
+  if (mode === 'ai') { startAiGame(); return; }
+  socket.emit('rematch');
+  if (!peerRematch) toast('等待对方应允…');
+});
+$('#winAgain').addEventListener('click', () => {
+  $('#winLayer').classList.remove('show');
+  rematchAsked = true;
+  if (mode === 'ai') { startAiGame(); return; }
+  socket.emit('rematch');
+  if (!peerRematch) toast('等待对方应允…');
+});
+$('#winHome').addEventListener('click', backHome);
+$('#btnSound').addEventListener('click', () => {
+  soundOn = !soundOn;
+  localStorage.setItem('gk_sound', soundOn ? 'on' : 'off');
+  $('#btnSound').textContent = soundOn ? '♪ 音效 · 开' : '♪ 音效 · 关';
+});
+$('#btnSound').textContent = soundOn ? '♪ 音效 · 开' : '♪ 音效 · 关';
+document.querySelectorAll('.diff').forEach(d => {
+  d.addEventListener('click', () => {
+    document.querySelectorAll('.diff').forEach(x => x.classList.remove('on'));
+    d.classList.add('on');
+    aiLevel = parseInt(d.dataset.lv, 10);
+    $('#nameWhite').textContent = 'AI · ' + ['初学', '进阶', '国手'][aiLevel - 1];
+    toast('AI 棋力已调至「' + ['初学', '进阶', '国手'][aiLevel - 1] + '」');
+  });
+});
+
+// 棋盘落子
+cvs.addEventListener('click', (e) => {
+  if (gameOver || turn !== myColor) return;
+  const p = boardXY(e);
+  if (!p || board[p.y * N + p.x] !== 0) return;
+  myMove(p.x, p.y);
+});
+
+// 链接直入房间
+const urlRoom = new URLSearchParams(location.search).get('room');
+if (urlRoom && /^\d{4}$/.test(urlRoom)) {
+  (async () => {
+    const s = await ensureSocket();
+    s.emit('join', { code: urlRoom, name: myName });
+    toast('正赴房间 ' + urlRoom + ' 之约…');
+  })();
+}
+
+// 初始
+ensureSocket();          // 进页面即连，状态栏即时反馈
+drawBoard();
+updateDuel();
+</script>
+</body>
+</html>
